@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-11T22:34:28",
+  "generated": "2026-12-11T22:42:55",
   "person": "Zhang,Yianna",
   "events": [
     {
@@ -694,6 +694,94 @@
       "notes": "15:00\u201323:00  TGH\nDuties: Serology\n\nbiochem-sync-id: 2026-10-16|SER",
       "sheet": "Bench Begin July25",
       "confidence": "legend"
+    },
+    {
+      "key": "2027-02-20|N",
+      "title": "N",
+      "start": "2027-02-20T23:30:00",
+      "end": "2027-02-21T07:30:00",
+      "allDay": false,
+      "location": "TWH",
+      "notes": "23:30\u201307:30  TWH\nDuties: Night shift (assumed, weekend rotation). CONFIRM.\n\u2691 mapping inferred (guessed) \u2014 check codes.json\n\nbiochem-sync-id: 2027-02-20|N",
+      "sheet": "2027 Weekend",
+      "confidence": "guessed"
+    },
+    {
+      "key": "2027-02-21|N",
+      "title": "N",
+      "start": "2027-02-21T23:30:00",
+      "end": "2027-02-22T07:30:00",
+      "allDay": false,
+      "location": "TWH",
+      "notes": "23:30\u201307:30  TWH\nDuties: Night shift (assumed, weekend rotation). CONFIRM.\n\u2691 mapping inferred (guessed) \u2014 check codes.json\n\nbiochem-sync-id: 2027-02-21|N",
+      "sheet": "2027 Weekend",
+      "confidence": "guessed"
+    },
+    {
+      "key": "2027-03-13|D",
+      "title": "D",
+      "start": "2027-03-13T07:30:00",
+      "end": "2027-03-13T15:30:00",
+      "allDay": false,
+      "location": "TWH",
+      "notes": "07:30\u201315:30  TWH\nDuties: Day shift (assumed, weekend rotation). CONFIRM.\n\u2691 mapping inferred (guessed) \u2014 check codes.json\n\nbiochem-sync-id: 2027-03-13|D",
+      "sheet": "2027 Weekend",
+      "confidence": "guessed"
+    },
+    {
+      "key": "2027-03-14|D",
+      "title": "D",
+      "start": "2027-03-14T07:30:00",
+      "end": "2027-03-14T15:30:00",
+      "allDay": false,
+      "location": "TWH",
+      "notes": "07:30\u201315:30  TWH\nDuties: Day shift (assumed, weekend rotation). CONFIRM.\n\u2691 mapping inferred (guessed) \u2014 check codes.json\n\nbiochem-sync-id: 2027-03-14|D",
+      "sheet": "2027 Weekend",
+      "confidence": "guessed"
+    },
+    {
+      "key": "2027-04-17|E",
+      "title": "E",
+      "start": "2027-04-17T15:30:00",
+      "end": "2027-04-17T23:30:00",
+      "allDay": false,
+      "location": "TWH",
+      "notes": "15:30\u201323:30  TWH\nDuties: Evening shift (assumed, weekend rotation). CONFIRM.\n\u2691 mapping inferred (guessed) \u2014 check codes.json\n\nbiochem-sync-id: 2027-04-17|E",
+      "sheet": "2027 Weekend",
+      "confidence": "guessed"
+    },
+    {
+      "key": "2027-04-18|E",
+      "title": "E",
+      "start": "2027-04-18T15:30:00",
+      "end": "2027-04-18T23:30:00",
+      "allDay": false,
+      "location": "TWH",
+      "notes": "15:30\u201323:30  TWH\nDuties: Evening shift (assumed, weekend rotation). CONFIRM.\n\u2691 mapping inferred (guessed) \u2014 check codes.json\n\nbiochem-sync-id: 2027-04-18|E",
+      "sheet": "2027 Weekend",
+      "confidence": "guessed"
+    },
+    {
+      "key": "2027-06-05|D",
+      "title": "D",
+      "start": "2027-06-05T07:30:00",
+      "end": "2027-06-05T15:30:00",
+      "allDay": false,
+      "location": "TWH",
+      "notes": "07:30\u201315:30  TWH\nDuties: Day shift (assumed, weekend rotation). CONFIRM.\n\u2691 mapping inferred (guessed) \u2014 check codes.json\n\nbiochem-sync-id: 2027-06-05|D",
+      "sheet": "2027 Weekend",
+      "confidence": "guessed"
+    },
+    {
+      "key": "2027-06-06|D",
+      "title": "D",
+      "start": "2027-06-06T07:30:00",
+      "end": "2027-06-06T15:30:00",
+      "allDay": false,
+      "location": "TWH",
+      "notes": "07:30\u201315:30  TWH\nDuties: Day shift (assumed, weekend rotation). CONFIRM.\n\u2691 mapping inferred (guessed) \u2014 check codes.json\n\nbiochem-sync-id: 2027-06-06|D",
+      "sheet": "2027 Weekend",
+      "confidence": "guessed"
     }
   ],
   "warnings": [],
@@ -703,6 +791,7 @@
     "D",
     "DO",
     "D[t]",
+    "E",
     "ED",
     "G901",
     "H1",
@@ -710,6 +799,7 @@
     "MS1",
     "MS2",
     "MS2[std]",
+    "N",
     "SD",
     "V"
   ]

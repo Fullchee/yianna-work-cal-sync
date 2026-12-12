@@ -1,0 +1,333 @@
+#!/usr/bin/env osascript -l JavaScript
+/*
+ * write_calendar.jxa — apply events.json to Apple Calendar, idempotently.
+ *
+ *   osascript -l JavaScript write_calendar.jxa <events.json> [targetCalendar] [root]
+ *
+ * Behaviour:
+ *   - finds the target calendar by name (case-insensitive)
+ *   - indexes existing events by their "biochem-sync-id: <key>" notes line
+ *   - creates missing, updates changed, leaves identical ones alone
+ *   - deletes ONLY marker-bearing events whose key is no longer in the payload
+ *   - prints a JSON summary on stdout and writes cache/last-summary.json
+ *
+ * It never touches an event that lacks the marker line.
+ */
+
+ObjC.import("Foundation");
+
+// ------------------------------------------------------------------ file I/O
+
+function readText(path) {
+  const s = $.NSString.stringWithContentsOfFileEncodingError(
+    $(path), $.NSUTF8StringEncoding, null);
+  if (!s || s.isNil()) throw new Error("cannot read " + path);
+  return ObjC.unwrap(s);
+}
+
+function writeText(path, text) {
+  $(text).writeToFileAtomicallyEncodingError(
+    $(path), true, $.NSUTF8StringEncoding, null);
+}
+
+// ------------------------------------------------------------------- helpers
+
+const MARKER = "biochem-sync-id:";
+
+function markerKey(desc) {
+  if (!desc) return null;
+  const lines = String(desc).split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (t.indexOf(MARKER) === 0) return t.slice(MARKER.length).trim();
+  }
+  return null;
+}
+
+function stripMarker(desc) {
+  if (!desc) return "";
+  return String(desc)
+    .split("\n")
+    .filter(function (l) { return l.trim().indexOf(MARKER) !== 0; })
+    .join("\n")
+    .replace(/\s+$/, "");
+}
+
+function safe(fn, fallback) {
+  try {
+    const v = fn();
+    return (v === undefined || v === null) ? fallback : v;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function sameDate(a, b) {
+  return a && b && a.getTime() === b.getTime();
+}
+
+// Calendar normalises all-day events to 00:00–23:59:59 on the same day, so a
+// timestamp comparison never converges. Compare the calendar day instead.
+function sameDay(a, b) {
+  return !!a && !!b &&
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+}
+
+// ---------------------------------------------------------------------- main
+
+function run(argv) {
+  const summary = {
+    calendar: "",
+    created: 0,
+    updated: 0,
+    deleted: 0,
+    unchanged: 0,
+    desired: 0,
+    ok: false,
+    error: null,
+  };
+
+  let summaryPath = null;
+
+  try {
+    if (!argv || argv.length < 1) {
+      throw new Error("usage: write_calendar.jxa <events.json> [targetCalendar] [root]");
+    }
+
+    const eventsPath = argv[0];
+
+    // Derive the project root from <root>/cache/events.json unless told otherwise.
+    let root = argv[2] || null;
+    if (!root) {
+      const parts = eventsPath.split("/");
+      parts.pop(); // events.json
+      parts.pop(); // cache
+      root = parts.join("/");
+    }
+    const codesPath = root + "/resources/codes.json";
+    summaryPath = root + "/cache/last-summary.json";
+
+    const payload = JSON.parse(readText(eventsPath));
+    const codes = JSON.parse(readText(codesPath));
+
+    const target = (argv[1] || codes.target_calendar || "").trim();
+    if (!target) throw new Error("no target_calendar configured");
+
+    if (!payload.events || payload.events.length === 0) {
+      throw new Error("payload has zero events — refusing to touch the calendar");
+    }
+    summary.desired = payload.events.length;
+
+    // ---------------------------------------------------------- locate calendar
+    const Calendar = Application("Calendar");
+    Calendar.includeStandardAdditions = true;
+
+    const cals = Calendar.calendars();
+    const names = [];
+    for (let i = 0; i < cals.length; i++) {
+      names.push(safe(function () { return cals[i].name(); }, "?"));
+    }
+
+    let cal = null;
+    for (let i = 0; i < cals.length; i++) {
+      const n = names[i];
+      if (n.toLowerCase() === target.toLowerCase()) { cal = cals[i]; break; }
+    }
+    if (!cal) {
+      for (let i = 0; i < cals.length; i++) {
+        if (names[i].toLowerCase().indexOf(target.toLowerCase()) !== -1) {
+          cal = cals[i];
+          break;
+        }
+      }
+    }
+    if (!cal) {
+      throw new Error(
+        "calendar '" + target + "' not found. Available: " + names.join(" | ")
+      );
+    }
+    summary.calendar = names[cals.indexOf(cal)] || target;
+
+    // ------------------------------------------------------------- date window
+    const starts = [], ends = [];
+    for (let i = 0; i < payload.events.length; i++) {
+      const s = new Date(payload.events[i].start);
+      const e = new Date(payload.events[i].end);
+      if (isNaN(s.getTime()) || isNaN(e.getTime())) continue;
+      starts.push(s.getTime());
+      ends.push(e.getTime());
+    }
+    if (starts.length === 0) throw new Error("no valid dates in payload");
+
+    const PAD = 120 * 24 * 60 * 60 * 1000;
+    const w1 = new Date(Math.min.apply(null, starts) - PAD);
+    const w2 = new Date(Math.max.apply(null, ends) + PAD);
+
+    // --------------------------------------------------- collect existing events
+    let existing = [];
+    let bulk = null;
+    try {
+      const q = cal.events.whose({
+        _and: [
+          { startDate: { _greaterThan: w1 } },
+          { startDate: { _lessThan: w2 } },
+        ],
+      });
+      existing = q();
+      // Bulk property reads: one Apple Event per property, not one per event.
+      // This is the difference between ~70s and a few seconds at 70 events.
+      try {
+        const b = {
+          starts: q.startDate(),
+          ends: q.endDate(),
+          sums: q.summary(),
+          descs: q.description(),
+          locs: q.location(),
+          alldays: q.alldayEvent(),
+        };
+        if (b.starts.length === existing.length &&
+            b.descs.length === existing.length &&
+            b.sums.length === existing.length) {
+          bulk = b;
+        }
+      } catch (eBulk) {
+        bulk = null;
+      }
+    } catch (e) {
+      existing = [];
+    }
+
+    if (existing.length === 0) {
+      // Fallback for calendars where `whose` is unsupported. Slow but correct.
+      const all = cal.events();
+      const inWindow = [];
+      for (let i = 0; i < all.length; i++) {
+        const s = safe(function () { return all[i].startDate(); }, null);
+        if (s && s >= w1 && s <= w2) inWindow.push(all[i]);
+      }
+      existing = inWindow;
+      bulk = null;
+    }
+
+    // ------------------------------------------------------------ index by key
+    const byKey = {};
+    const idxOf = {};
+    for (let i = 0; i < existing.length; i++) {
+      const desc = bulk
+        ? bulk.descs[i]
+        : safe(function () { return existing[i].description(); }, null);
+      const k = markerKey(desc);
+      if (k) {
+        byKey[k] = existing[i];
+        idxOf[k] = i;
+      }
+    }
+
+    // ------------------------------------------------------------------ upsert
+    const wanted = {};
+    for (let i = 0; i < payload.events.length; i++) {
+      const d = payload.events[i];
+      wanted[d.key] = true;
+
+      const s = new Date(d.start);
+      const e = new Date(d.end);
+      if (isNaN(s.getTime()) || isNaN(e.getTime())) continue;
+
+      const noteText = d.notes || "";
+      const loc = d.location || "";
+      const allDay = !!d.allDay;
+
+      const ev = byKey[d.key];
+      if (ev) {
+        const bi = (bulk && idxOf[d.key] !== undefined) ? idxOf[d.key] : null;
+        let cur;
+        if (bi !== null) {
+          cur = {
+            summary: bulk.sums[bi],
+            start: bulk.starts[bi],
+            end: bulk.ends[bi],
+            location: bulk.locs[bi],
+            notes: bulk.descs[bi],
+            allDay: bulk.alldays[bi],
+          };
+        } else {
+          cur = {
+            summary: safe(function () { return ev.summary(); }, ""),
+            start: safe(function () { return ev.startDate(); }, null),
+            end: safe(function () { return ev.endDate(); }, null),
+            location: safe(function () { return ev.location(); }, ""),
+            notes: safe(function () { return ev.description(); }, ""),
+            allDay: safe(function () { return ev.alldayEvent(); }, false),
+          };
+        }
+
+        const unchanged =
+          cur.summary === d.title &&
+          (allDay ? sameDay(cur.start, s)
+                  : (sameDate(cur.start, s) && sameDate(cur.end, e))) &&
+          (cur.location || "") === loc &&
+          stripMarker(cur.notes) === stripMarker(noteText) &&
+          !!cur.allDay === allDay;
+
+        if (unchanged) {
+          summary.unchanged++;
+          continue;
+        }
+
+        try {
+          ev.summary = d.title;
+          ev.startDate = s;
+          ev.endDate = e;
+          ev.alldayEvent = allDay;
+          ev.location = loc;
+          ev.description = noteText;
+          summary.updated++;
+        } catch (err) {
+          summary.error = "update failed for " + d.key + ": " + err.message;
+        }
+        continue;
+      }
+
+      try {
+        const ev = Calendar.Event({
+          summary: d.title,
+          startDate: s,
+          endDate: e,
+          alldayEvent: allDay,
+          location: loc,
+          description: noteText,
+        });
+        cal.events.push(ev);
+        summary.created++;
+      } catch (err) {
+        summary.error = "create failed for " + d.key + ": " + err.message;
+      }
+    }
+
+    // ------------------------------------------------------------------ delete
+    for (const k in byKey) {
+      if (wanted[k]) continue;
+      const ev = byKey[k];
+      let done = false;
+      try { Calendar.delete(ev); done = true; } catch (e1) { done = false; }
+      if (!done) {
+        try { ev.delete(); done = true; } catch (e2) { done = false; }
+      }
+      if (done) summary.deleted++;
+    }
+
+    summary.ok = !summary.error;
+    if (!summary.ok) throw new Error(summary.error);
+  } catch (err) {
+    summary.ok = false;
+    summary.error = String(err && err.message ? err.message : err);
+  }
+
+  const out = JSON.stringify(summary);
+  if (summaryPath) {
+    try { writeText(summaryPath, out); } catch (e) { /* best effort */ }
+  }
+  return out;
+}

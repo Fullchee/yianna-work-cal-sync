@@ -56,18 +56,55 @@ if [ ! -f "$RES/write_calendar.jxa" ]; then
   exit 1
 fi
 
-wrote="$(/usr/bin/osascript -l JavaScript "$RES/write_calendar.jxa" "$CACHE/events.json" 2>&1)"
+WRITER_ARGS=("$CACHE/events.json")
+[ -n "${TARGET_CALENDAR:-}" ] && WRITER_ARGS+=("$TARGET_CALENDAR")
+WRITER_ARGS+=("$ROOT")
+
+TMPW="$(mktemp)"
+/usr/bin/osascript -l JavaScript "$RES/write_calendar.jxa" "${WRITER_ARGS[@]}" \
+  > "$TMPW" 2>"$TMPW.err"
 wrc=$?
 
-if [ $wrc -ne 0 ]; then
-  printf '{"ok":false,"parsed":%s,"error":"calendar write failed","detail":%s}\n' \
-    "$count" "$(printf '%s' "$wrote" | "$PY" -c 'import json,sys;print(json.dumps(sys.stdin.read()[:400]))')"
-  exit 1
-fi
+# The writer always exits 0; the verdict is in the JSON's "ok" field.
+"$PY" - "$count" "$TMPW" "$TMPW.err" "$wrc" <<'PYEOF'
+import json, sys
 
-printf '{"ok":true,"parsed":%s,"wrote":true,"calendar":%s}\n' "$count" \
-  "$(printf '%s' "$wrote" | "$PY" -c 'import json,sys
+count, out_path, err_path, rc = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+
+raw = ""
 try:
-    d=json.loads(sys.stdin.read()); print(json.dumps(d.get("calendar","")))
-except Exception:
-    print("\"\"")')"
+    raw = open(out_path, encoding="utf-8", errors="replace").read().strip()
+except OSError:
+    pass
+err = ""
+try:
+    err = open(err_path, encoding="utf-8", errors="replace").read().strip()
+except OSError:
+    pass
+
+payload = None
+if raw:
+    for line in reversed(raw.splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            payload = json.loads(line)
+            break
+        except Exception:
+            continue
+
+if payload is None:
+    payload = {
+        "ok": False,
+        "parsed": int(count),
+        "error": "calendar writer returned unparseable output",
+        "detail": (raw or err)[:400],
+        "exit": rc,
+    }
+
+payload["parsed"] = int(count)
+payload["wrote"] = bool(payload.get("ok"))
+print(json.dumps(payload))
+PYEOF
+

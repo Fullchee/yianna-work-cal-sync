@@ -2,12 +2,17 @@
 
 **Written:** 2026-12-11 (rev 2) · **Machine:** Yianna's MacBook Air (macOS 15.5, arm64)
 **Project root:** `~/personal-projects/yianna-work-cal-sync`
-**Status:** Discovery phase complete. Architecture settled. **Calendar writer still unbuilt** — that is the one remaining blocker.
+**Status:** Parser **and calendar writer both working and verified**. Nothing has been written to
+her real calendar yet. The remaining work is the native-messaging host plus the extension rewrite.
 
+> **Rev 3 changes:** `write_calendar.jxa` is **built and tested** (create / update / delete /
+> idempotency all verified, 71 events at scale). Three JXA-specific gotchas were discovered and
+> are recorded in §7a — do not re-learn them.
+>
 > **Rev 2 changes:** the `127.0.0.1` HTTP transport is **dead** — Brave now gates localhost
 > access behind a Local Network Access permission prompt (see §6). Transport switches to
-> **native messaging**. The Swift approach is dead (§6). Both alternatives, including the
-> user's own question about a web app + Google Calendar API, are analysed in §9.
+> **native messaging**. The Swift approach is dead (§6). The web-app + Google Calendar API
+> alternative is analysed in §9.
 
 ---
 
@@ -162,7 +167,8 @@ after Brave updates. Do not build on it.
 | `resources/parse_schedule.py` | ✅ **Working** | 527 lines, stdlib only. `.xlsx` (multi-tab) or `.csv` → `events.json`. Verified on CSV exports → **71 events**. ⚠️ The xlsx reader path has **never been run** — no real `.xlsx` has ever landed on disk |
 | `resources/codes.json` | ⚠️ **Needs user review** | 26 faithful entries from the Legend tab, 13 inferred (`"confidence":"guessed"`) |
 | `resources/config.json` | ✅ | Correct `download.aspx` URL, browser, timeouts |
-| `sync.sh` | ✅ **Written, semi-tested** | Orchestrator. `--parse-only` verified. Emits one JSON line |
+| `sync.sh` | ✅ **Working** | Orchestrator. `--parse-only` verified. Emits one JSON line. Honours `TARGET_CALENDAR` env var for testing |
+| `resources/write_calendar.jxa` | ✅ **DONE, verified** | Create / update / delete / idempotency all pass. 71 real events at scale. See §7a |
 | `extension/manifest.json` | ⚠️ **Must change** | Currently has `host_permissions` for `127.0.0.1`. Switch to `"permissions": ["nativeMessaging"]`, keep the single SharePoint path permission, **add a pinned `"key"`** |
 | `extension/background.js` | ⚠️ **Must change** | `POST /sync` → `chrome.runtime.sendNativeMessage`. Rest is good (zip-magic check, badge ✓/!/…, alarm ml) |
 | `extension/config.js` | ⚠️ | Drop `daemon`/`token`, keep the URL |
@@ -176,30 +182,64 @@ after Brave updates. Do not build on it.
 
 ---
 
+## 7a. `write_calendar.jxa` — built and verified
+
+Three things cost real time to discover. **Do not change these back.**
+
+1. **The class is `Calendar.Event`, NOT `Calendar.CalendarEvent`.**
+   `Calendar.CalendarEvent` reports `typeof === "function"` but every call throws
+   `CalendarEvent is not a valid class for application Calendar`. Pushing a plain
+   property object (`cal.events.push({summary: …})`) also fails with `Can't make class.`
+   Working form:
+   ```js
+   const ev = Calendar.Event({ summary: …, startDate: s, endDate: e,
+                               alldayEvent: allDay, location: loc, description: notes });
+   cal.events.push(ev);
+   ```
+
+2. **Calendar normalises all-day events to `00:00:00`–`23:59:59` on the same day.**
+   If you write an all-day event with an end of *next-day midnight*, a timestamp
+   comparison never converges and every run reports `updated: 1` forever. Compare the
+   calendar *day* for all-day events (`sameDay`), and exact timestamps for timed ones.
+
+3. **Per-event property reads are the performance killer.** 6 Apple Events × 71 events
+   made an idempotent run take **70 s**. Bulk reads on the `whose` specifier cut it to
+   **56 s**; the remaining cost is the `whose` query itself, not the reads. Do not add
+   per-event reads back. A structured `{summary, startDate, …}` comparison would be
+   faster still if it ever matters.
+
+### Verified behaviour (scratch calendar, since deleted)
+
+| Scenario | Result |
+|---|---|
+| First run, 3 events | `created: 3` |
+| Re-run, nothing changed | `unchanged: 3` ← idempotent |
+| Retime one, drop one | `updated: 1, deleted: 1, unchanged: 1` |
+| Re-run to settle | `unchanged: 2` |
+| 71 real events, first run | `created: 71` in **44 s** |
+| 71 real events, re-run | `unchanged: 71` in **56 s** |
+| Events missing the `biochem-sync-id:` marker | never touched |
+| Target `yiannazhang01@gmail.com` | resolves exactly |
+| Leakage into the real calendar | **zero** |
+
+### Testing it safely
+
+```bash
+# create a throwaway calendar first, then:
+TARGET_CALENDAR="Biochem Test" ./sync.sh --parse-only   # parse only
+osascript -l JavaScript resources/write_calendar.jxa \
+  cache/events.json "Biochem Test" "$PWD"               # write to scratch only
+```
+Delete the scratch calendar afterwards with
+`osascript -e 'tell application "Calendar" to delete calendar "Biochem Test"'`.
+Note that `Calendar.delete(calendarObject)` fails with `AppleEvent handler failed`,
+but the AppleScript `delete calendar` form works.
+
+---
+
 ## 8. Next steps (ordered)
 
-### Step 1 — `resources/write_calendar.jxa`  ← **the blocker**
-
-Port `resources/Sync.swift`. Contract:
-
-- Invoked as `osascript -l JavaScript write_calendar.jxa <events.json>`
-- Read `target_calendar` from `resources/codes.json`
-- `Application("Calendar")`; find calendar by exact name (case-insensitive); if absent,
-  print the available names and exit non-zero
-- Fetch existing events in `[min(start) − 120d, max(end) + 120d]`
-- Index by the `biochem-sync-id: …` line in `description` (= notes)
-- Upsert: create if missing; update if summary / startDate / endDate / location /
-  description / alldayEvent differ; skip if identical
-- Delete only marker-bearing events whose key is absent from the desired set
-- Emit JSON `{calendar, created, updated, deleted, unchanged, desired, ok, error}` on stdout
-
-**JXA gotchas:**
-- Property names are camelCase: `startDate`, `endDate`, `alldayEvent`, `description`, `summary`
-- `events.whose({startDate: {_greaterThan: …}})` is historically flaky and slow on Calendar.
-  **Smoke-test it first** in a throwaway calendar with 2 events; if it misbehaves, fall back to
-  `cal.events()` filtered in JS or month-by-month queries
-- First run triggers a macOS **Automation** prompt ("… wants to control Calendar"). It is
-  granted to whatever process spawns `osascript`. Approve once.
+### ~~Step 1 — `resources/write_calendar.jxa`~~ ✅ DONE
 
 ### Step 2 — `native_host.py`
 - `read_exact(4)` → little-endian uint32 length → `read_exact(n)` → JSON
