@@ -24,7 +24,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ROOT = Path.home() / "personal-projects" / "biochem-sync"
+ROOT = Path.home() / "personal-projects" / "yianna-work-cal-sync"
 CACHE = ROOT / "cache"
 RES = ROOT / "resources"
 TOKEN_FILE = ROOT / "token"

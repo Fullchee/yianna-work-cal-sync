@@ -1,7 +1,7 @@
 # HANDOFF — Biochem Schedule → macOS Calendar sync
 
 **Written:** 2026-12-11 (rev 2) · **Machine:** Yianna's MacBook Air (macOS 15.5, arm64)
-**Project root:** `~/personal-projects/biochem-sync`
+**Project root:** `~/personal-projects/yianna-work-cal-sync`
 **Status:** Discovery phase complete. Architecture settled. **Calendar writer still unbuilt** — that is the one remaining blocker.
 
 > **Rev 2 changes:** the `127.0.0.1` HTTP transport is **dead** — Brave now gates localhost
@@ -232,7 +232,7 @@ Then:
 {
   "name": "ca.uhn.biochemsync",
   "description": "Biochem schedule sync",
-  "path": "/Users/yiannazhang/personal-projects/biochem-sync/resources/native_host.py",
+  "path": "/Users/yiannazhang/personal-projects/yianna-work-cal-sync/resources/native_host.py",
   "type": "stdio",
   "allowed_origins": ["chrome-extension://<PINNED_ID>/"]
 }
@@ -274,7 +274,7 @@ Delete `resources/biochemd.py`, `resources/fetch_schedule.py`, `resources/Sync.s
 
 ### Step 7 — install and test
 1. `./install.sh` → app, extension key, native messaging manifest, extension config
-2. `brave://extensions` → Developer mode → **Load unpacked** → `…/biochem-sync/extension`
+2. `brave://extensions` → Developer mode → **Load unpacked** → `…/yianna-work-cal-sync/extension`
 3. Pin the icon; click it once
 4. Expect badge `✓`, events in `yiannazhang01@gmail.com`, first run prompts for Calendar Automation
 5. Check `cache/` for the real `.xlsx` → this also finally exercises the xlsx reader in
@@ -411,7 +411,7 @@ That is a different project. Record the idea; don't build it now.
 ## 12. Useful commands
 
 ```bash
-cd ~/personal-projects/biochem-sync
+cd ~/personal-projects/yianna-work-cal-sync
 
 # parse only (verified working)
 python3 resources/parse_schedule.py <xlsx-or-csvs> \

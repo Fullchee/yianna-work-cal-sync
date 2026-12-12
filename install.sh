@@ -4,7 +4,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$HOME/personal-projects/biochem-sync"
+ROOT="$HOME/personal-projects/yianna-work-cal-sync"
 EXT="$HERE/extension"
 LAUNCH="$HOME/Library/LaunchAgents"
 LABEL="ca.uhn.biochemsync.daemon"
