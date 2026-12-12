@@ -1,0 +1,58 @@
+{
+  "_readme": "Edit this file to fix any wrong mapping. 'confidence' is only used to flag guesses in event notes and REVIEW.md. Anything with \"skip\": true is not added to the calendar. Times are 24h HH:MM. An event whose end <= start is treated as overnight (ending the next day).",
+
+  "target_calendar": "yiannazhang01@gmail.com",
+  "weekend_expands_to_both_days": true,
+  "person": "Zhang,Yianna",
+
+  "codes": {
+    "CC1":   { "site": "TGH", "start": "07:00", "end": "15:00", "duties": "Command Centre", "confidence": "legend" },
+    "CC2":   { "site": "TGH", "start": "07:00", "end": "15:00", "duties": "Command Centre", "confidence": "legend" },
+    "CC3":   { "site": "TGH", "start": "07:30", "end": "15:30", "duties": "Command Centre", "confidence": "legend" },
+    "CC2 (weekend)": { "site": "TGH", "start": "07:30", "end": "15:30", "duties": "Tacro, Cyclosporine", "confidence": "legend" },
+
+    "BG":    { "site": "TGH", "start": "07:30", "end": "15:30", "duties": "Blood Gas, Osmo, MedTox, OCB, iCa", "confidence": "legend" },
+    "FK":    { "site": "TGH", "start": "07:00", "end": "15:00", "duties": "Tacro", "confidence": "legend" },
+    "CSA":   { "site": "TGH", "start": "08:00", "end": "16:00", "duties": "Cyclosporine, Sirolimus", "confidence": "legend" },
+    "A1c+":  { "site": "TGH", "start": "08:00", "end": "16:00", "duties": "HbA1c, Kryptor, SIBO, Citrate, Stfr", "confidence": "legend" },
+    "BioOpti": { "site": "TGH", "start": "07:30", "end": "15:30", "duties": "Bioplex, Optilite 1", "confidence": "legend" },
+    "IFEOpti2": { "site": "TGH", "start": "07:00", "end": "15:00", "duties": "IFE, Optilite 2", "confidence": "legend" },
+    "IFE[2]": { "site": "TGH", "start": "07:00", "end": "15:00", "duties": "IFE (additional day)", "confidence": "legend" },
+    "SPE":   { "site": "TGH", "start": "07:00", "end": "15:00", "duties": "SPE", "confidence": "legend" },
+    "IFA":   { "site": "TGH", "start": "07:00", "end": "15:00", "duties": "IFA", "confidence": "legend" },
+    "MS":    { "site": "TGH", "start": "08:00", "end": "16:00", "duties": "Mass Spec", "confidence": "legend" },
+    "Lia+":  { "site": "TGH", "start": "08:00", "end": "16:00", "duties": "Liaison, intra-op PTH, Thio, e411", "confidence": "legend" },
+
+    "FK[E]": { "site": "TGH", "start": "15:00", "end": "23:00", "duties": "Tacro, Kryptor", "confidence": "legend" },
+    "SER":   { "site": "TGH", "start": "15:00", "end": "23:00", "duties": "Serology", "confidence": "legend" },
+    "ECC1":  { "site": "TGH", "start": "15:00", "end": "23:00", "duties": "Command Centre", "confidence": "legend" },
+    "ECC2":  { "site": "TGH", "start": "15:30", "end": "23:30", "duties": "Command Centre", "confidence": "legend" },
+    "EBG":   { "site": "TGH", "start": "15:30", "end": "23:30", "duties": "Blood Gas, Osmo, MedTox, OCB, iCa", "confidence": "legend" },
+    "NCC":   { "site": "TGH", "start": "23:00", "end": "07:00", "duties": "Command Centre (overnight)", "confidence": "legend" },
+    "NBG":   { "site": "TGH", "start": "23:30", "end": "07:30", "duties": "Blood Gas, Osmo, MedTox, OCB, iCa (overnight)", "confidence": "legend" },
+
+    "PMH2":  { "site": "PMH", "start": "07:00", "end": "15:00", "duties": "PM RRL Chemistry", "confidence": "legend" },
+    "PMH1":  { "site": "PMH", "start": "06:30", "end": "14:30", "duties": "PM RRL Chemistry (primarily Technician V)", "confidence": "legend" },
+
+    "WD":    { "site": "TWH", "start": "07:30", "end": "15:30", "duties": "TWH RRL", "confidence": "legend" },
+    "WE":    { "site": "TWH", "start": "15:30", "end": "23:30", "duties": "TWH RRL", "confidence": "legend" },
+    "WN":    { "site": "TWH", "start": "23:30", "end": "07:30", "duties": "TWH RRL (overnight)", "confidence": "legend" },
+
+    "MS1":   { "site": "TGH", "start": "08:00", "end": "16:00", "duties": "Mass Spec 1 (assumed — matches MS)", "confidence": "guessed" },
+    "MS2":   { "site": "TGH", "start": "08:00", "end": "16:00", "duties": "Mass Spec 2 (assumed — matches MS)", "confidence": "guessed" },
+
+    "SD":    { "all_day": true, "label": "SD — assumed Study Day. CONFIRM.", "confidence": "guessed" },
+    "DO":    { "all_day": true, "label": "DO — assumed Day Off. CONFIRM.", "confidence": "guessed" },
+    "ED":    { "all_day": true, "label": "ED — assumed Education Day. CONFIRM.", "confidence": "guessed" },
+    "AUD":   { "all_day": true, "label": "AUD — assumed Audit day. CONFIRM.", "confidence": "guessed" },
+    "V":     { "all_day": true, "label": "V — assumed Vacation. CONFIRM.", "confidence": "guessed" },
+    "H1":    { "all_day": true, "label": "H1 — unknown. CONFIRM.", "confidence": "guessed" },
+    "H7":    { "all_day": true, "label": "H7 — unknown. CONFIRM.", "confidence": "guessed" },
+    "G901":  { "all_day": true, "label": "G901 — unknown. CONFIRM.", "confidence": "guessed" },
+
+    "D":     { "site": "TWH", "start": "07:30", "end": "15:30", "duties": "Day shift (assumed, weekend rotation). CONFIRM.", "confidence": "guessed" },
+    "E":     { "site": "TWH", "start": "15:30", "end": "23:30", "duties": "Evening shift (assumed, weekend rotation). CONFIRM.", "confidence": "guessed" },
+    "N":     { "site": "TWH", "start": "23:30", "end": "07:30", "duties": "Night shift (assumed, weekend rotation). CONFIRM.", "confidence": "guessed" },
+    "X":     { "skip": true, "label": "X — assumed not scheduled." }
+  }
+}

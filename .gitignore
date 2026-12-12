@@ -1,0 +1,5 @@
+token
+daemon.log
+build/
+cache/*.xlsx
+extension/config.js
